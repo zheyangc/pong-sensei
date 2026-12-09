@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pong-sensei"
+version = "0.2.0"
+description = "AI table tennis match review, dead-time removal, rapid tagging, and tactical analysis."
+requires-python = ">=3.11"
+dependencies = [
+    "google-genai>=3.5.0",
+    "pydantic>=2.8.0",
+    "python-dotenv>=1.0.1",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "python-multipart>=0.0.12",
+    "imageio-ffmpeg>=0.5.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+pong-sensei = "pong_sensei.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["pong_sensei*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

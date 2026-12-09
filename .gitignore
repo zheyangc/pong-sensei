@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Environment & secrets
+.env
+.env.local
+
+# Local media, database & outputs
+data/
+outputs/
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.webm
+*.WEBM
+*.db
+*.db-wal
+*.db-shm
+
+# Node
+node_modules/
+.next/
+next-env.d.ts
+
+# OS
+.DS_Store
