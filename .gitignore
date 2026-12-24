@@ -10,8 +10,9 @@ venv/
 .env
 .env.local
 
-# Local media, database & outputs
+# Local media, database, eval caches & outputs
 data/
+eval/
 outputs/
 *.mp4
 *.MP4

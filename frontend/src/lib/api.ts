@@ -147,6 +147,10 @@ export function markdownReportUrl(matchId: string): string {
   return `${API_BASE}/api/matches/${matchId}/report.md`;
 }
 
+export function groundTruthExportUrl(matchId: string, split: "dev" | "holdout" = "dev"): string {
+  return `${API_BASE}/api/matches/${matchId}/ground-truth.json?split=${split}`;
+}
+
 export function extractYouTubeId(url: string): string | null {
   try {
     const parsed = new URL(url);

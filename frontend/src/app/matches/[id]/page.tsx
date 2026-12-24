@@ -19,6 +19,7 @@ import {
   flipGameFirstServer,
   generateReport,
   getMatch,
+  groundTruthExportUrl,
   patchRally,
   resegmentMatch,
   toggleGameDivider,
@@ -138,6 +139,13 @@ export default function MatchWorkspacePage() {
     const updated = await patchRally(matchId, rallyId, patch);
     setDetail(updated);
 
+    if (patch.start_sec !== undefined || patch.end_sec !== undefined) {
+      const updatedRally = updated.rallies.find((r) => r.id === rallyId);
+      if (updatedRally) {
+        playerRef.current?.playRally(updatedRally);
+      }
+    }
+
     if (autoAdvance) {
       const nextVisible = updated.rallies.filter((r) => {
         if (gameFilter !== "all" && r.game_no !== gameFilter) return false;
@@ -253,6 +261,15 @@ export default function MatchWorkspacePage() {
                 <DollarSign className="h-3 w-3" />
                 {match.estimated_cost_usd.toFixed(4)}
               </span>
+              {detail.rallies.length > 0 && (
+                <a
+                  href={groundTruthExportUrl(match.id)}
+                  download={`${match.title}.gt.json`}
+                  className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300 hover:border-emerald-500/60 hover:text-emerald-300 transition"
+                >
+                  {lang === "zh" ? "导出 GT (.json)" : "Export GT (.json)"}
+                </a>
+              )}
             </div>
           </div>
         </div>

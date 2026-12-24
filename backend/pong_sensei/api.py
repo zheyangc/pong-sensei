@@ -16,12 +16,14 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from .db import MatchRepository
+from .eval_framework import GroundTruthDataset, TimeInterval
 from .gemini_pipeline import (
     PipelineError,
     PongSenseiAI,
     is_youtube_url,
     parse_timestamp,
 )
+from .hybrid_segmenter import HybridRallySegmenter
 from .models import (
     Language,
     MatchDetailResponse,
@@ -79,6 +81,7 @@ class GenerateReportRequest(BaseModel):
 def create_app(
     data_dir: Optional[Path] = None,
     ai_factory: Optional[Callable[[], PongSenseiAI]] = None,
+    use_hybrid_segmenter: Optional[bool] = None,
 ) -> FastAPI:
     """Create the FastAPI app with configurable storage and AI factory (for easy testing)."""
     load_dotenv()
@@ -92,6 +95,8 @@ def create_app(
     repo = MatchRepository(base_data_dir / "pong_sensei.db")
 
     get_ai = ai_factory or (lambda: PongSenseiAI())
+    # Default to high-accuracy 3-layer hybrid segmenter in production; keep injected fake ai_factory working in unit tests.
+    hybrid_enabled = (ai_factory is None) if use_hybrid_segmenter is None else use_hybrid_segmenter
 
     app = FastAPI(title="Pong-Sensei API", version="0.2.0")
     app.add_middleware(
@@ -130,14 +135,26 @@ def create_app(
             def _on_progress(msg: str) -> None:
                 repo.update_match_status(match_id, progress_message=msg)
 
-            with_games, usage = ai.segment_match_video(
-                source_type=match.source_type,
-                source_ref=match.source_ref,
-                clip_start_sec=match.clip_start_sec,
-                clip_end_sec=match.clip_end_sec,
-                duration_sec=match.duration_sec,
-                progress_cb=_on_progress,
-            )
+            if hybrid_enabled:
+                segmenter = HybridRallySegmenter(client=ai.client)
+                with_games, usage = segmenter.segment(
+                    source_type=match.source_type,
+                    source_ref=match.source_ref,
+                    clip_start_sec=match.clip_start_sec,
+                    clip_end_sec=match.clip_end_sec,
+                    duration_sec=match.duration_sec,
+                    cache_dir=uploads_dir / match_id,
+                    progress_cb=_on_progress,
+                )
+            else:
+                with_games, usage = ai.segment_match_video(
+                    source_type=match.source_type,
+                    source_ref=match.source_ref,
+                    clip_start_sec=match.clip_start_sec,
+                    clip_end_sec=match.clip_end_sec,
+                    duration_sec=match.duration_sec,
+                    progress_cb=_on_progress,
+                )
 
             rallies = [
                 RallyItem(
@@ -454,6 +471,34 @@ def create_app(
         rallies = repo.list_rallies(match_id, include_deleted=False)
         md = render_markdown_report(match, rallies, latest.stats_snapshot, latest.report)
         return PlainTextResponse(content=md, media_type="text/markdown; charset=utf-8")
+
+    @app.get("/api/matches/{match_id}/ground-truth.json", response_model=GroundTruthDataset)
+    def export_ground_truth(match_id: str, split: str = "dev") -> GroundTruthDataset:
+        """Export human-verified rallies from the UI as a frozen Golden Ground Truth dataset."""
+        match = repo.get_match(match_id)
+        if not match:
+            raise HTTPException(status_code=404, detail="Match not found.")
+        rallies = repo.list_rallies(match_id, include_deleted=False)
+        c_start = match.clip_start_sec or 0.0
+        c_end = (
+            match.clip_end_sec
+            or match.duration_sec
+            or (max((r.end_sec for r in rallies), default=c_start + 60.0))
+        )
+        safe_split = "holdout" if split == "holdout" else "dev"
+        return GroundTruthDataset(
+            name=match.title.lower().replace(" ", "_"),
+            split=safe_split,
+            source_type=match.source_type,
+            source_ref=match.source_ref,
+            clip_start_sec=c_start,
+            clip_end_sec=c_end,
+            rallies=[
+                TimeInterval(start_sec=r.start_sec, end_sec=r.end_sec, note=r.note)
+                for r in rallies
+            ],
+            notes=f"Exported from Pong-Sensei UI match_id={match.id}",
+        )
 
     return app
 

@@ -354,28 +354,84 @@ export function RapidTaggingPanel({
             />
           </div>
 
-          {/* Rally Utility Actions: Fine-tune, Game Divider, Delete */}
+          {/* Rally Utility Actions: Fine-tune Start & End (0.1s precision), Game Divider, Delete */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3 text-[11px]">
-            <div className="flex items-center gap-1 text-slate-400">
-              <span>{formatTime(activeRally.start_sec)}</span>
-              <button
-                type="button"
-                onClick={() =>
-                  onPatchRally(activeRally.id, { start_sec: Math.max(0, activeRally.start_sec - 0.5) }, false)
-                }
-                className="rounded bg-slate-800 px-1.5 py-0.5 hover:text-white"
-              >
-                -0.5s
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onPatchRally(activeRally.id, { end_sec: activeRally.end_sec + 0.5 }, false)
-                }
-                className="rounded bg-slate-800 px-1.5 py-0.5 hover:text-white"
-              >
-                +0.5s
-              </button>
+            <div className="flex flex-wrap items-center gap-2 text-slate-300">
+              <div className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 px-2 py-1">
+                <span className="text-slate-500">{lang === "zh" ? "起" : "Start"}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onPatchRally(
+                      activeRally.id,
+                      { start_sec: Math.max(0, Math.round((activeRally.start_sec - 0.5) * 10) / 10) },
+                      false
+                    )
+                  }
+                  className="rounded bg-slate-800 px-1.5 py-0.5 font-mono hover:bg-slate-700 hover:text-white"
+                >
+                  -0.5s
+                </button>
+                <span className="font-mono font-semibold text-emerald-300">
+                  {formatTime(activeRally.start_sec)}.{Math.floor((activeRally.start_sec % 1) * 10)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onPatchRally(
+                      activeRally.id,
+                      {
+                        start_sec: Math.min(
+                          Math.max(0, activeRally.end_sec - 0.5),
+                          Math.round((activeRally.start_sec + 0.5) * 10) / 10
+                        ),
+                      },
+                      false
+                    )
+                  }
+                  className="rounded bg-slate-800 px-1.5 py-0.5 font-mono hover:bg-slate-700 hover:text-white"
+                >
+                  +0.5s
+                </button>
+              </div>
+
+              <div className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 px-2 py-1">
+                <span className="text-slate-500">{lang === "zh" ? "止" : "End"}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onPatchRally(
+                      activeRally.id,
+                      {
+                        end_sec: Math.max(
+                          activeRally.start_sec + 0.5,
+                          Math.round((activeRally.end_sec - 0.5) * 10) / 10
+                        ),
+                      },
+                      false
+                    )
+                  }
+                  className="rounded bg-slate-800 px-1.5 py-0.5 font-mono hover:bg-slate-700 hover:text-white"
+                >
+                  -0.5s
+                </button>
+                <span className="font-mono font-semibold text-amber-300">
+                  {formatTime(activeRally.end_sec)}.{Math.floor((activeRally.end_sec % 1) * 10)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onPatchRally(
+                      activeRally.id,
+                      { end_sec: Math.round((activeRally.end_sec + 0.5) * 10) / 10 },
+                      false
+                    )
+                  }
+                  className="rounded bg-slate-800 px-1.5 py-0.5 font-mono hover:bg-slate-700 hover:text-white"
+                >
+                  +0.5s
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
