@@ -104,5 +104,6 @@ cd backend && source .venv/bin/activate && pytest -v
 cd frontend && npm run build
 ```
 
+- **Dead-Time Removal Engine Spec (v1.0)**: [`docs/dead-time-removal-spec.md`](docs/dead-time-removal-spec.md)
 - Dead-Time Removal Optimization Plan: [`docs/rally-segmentation-plan.md`](docs/rally-segmentation-plan.md)
 - Full Product PRD: [`docs/mvp-requirements.md`](docs/mvp-requirements.md)
